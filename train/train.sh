@@ -1,0 +1,66 @@
+set -x
+
+export HYDRA_FULL_ERROR=1
+export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+export TOKENIZERS_PARALLELISM=false
+
+TRAIN_DATA_PATH="path/to/train_data.parquet"  # Replace with the actual path to training data file
+VAL_DATA_PATH="path/to/val_data.parquet"  # Replace with the actual path to validation data file
+
+python3 main_co_training.py \
+    algorithm.adv_estimator=grpo \
+    data.train_files=$TRAIN_DATA_PATH \
+    data.val_files=$VAL_DATA_PATH \
+    data.train_batch_size=72 \
+    data.max_prompt_length=1024 \
+    data.max_response_length=4096 \
+    data.filter_overlong_prompts=True \
+    data.filter_overlong_prompts_workers=16 \
+    data.truncation='error' \
+    actor_rollout_ref.model.path="path/to/actor_model" \
+    actor_rollout_ref.actor.optim.lr=1e-6 \
+    actor_rollout_ref.model.use_remove_padding=True \
+    actor_rollout_ref.actor.ppo_mini_batch_size=72 \
+    actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=3 \
+    actor_rollout_ref.actor.use_kl_loss=False \
+    actor_rollout_ref.actor.kl_loss_coef=0.0 \
+    actor_rollout_ref.actor.ppo_epochs=1 \
+    actor_rollout_ref.model.enable_gradient_checkpointing=True \
+    actor_rollout_ref.actor.fsdp_config.param_offload=False \
+    actor_rollout_ref.actor.fsdp_config.optimizer_offload=False \
+    actor_rollout_ref.actor.optim.lr_scheduler_type="linear" \
+    actor_rollout_ref.actor.optim.lr_warmup_steps_ratio=0.20 \
+    actor_rollout_ref.actor.optim.clip_grad=1.0 \
+    actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=1 \
+    actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
+    actor_rollout_ref.rollout.name=vllm \
+    actor_rollout_ref.rollout.gpu_memory_utilization=0.6 \
+    actor_rollout_ref.rollout.n=8 \
+    actor_rollout_ref.rollout.temperature=0.7 \
+    actor_rollout_ref.rollout.checkpoint_engine.update_weights_bucket_megabytes=6000 \
+    actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=1 \
+    actor_rollout_ref.ref.fsdp_config.param_offload=False \
+    critic.enable=True \
+    critic.model.path="path/to/estimator" \
+    critic.optim.lr=1.5e-5 \
+    critic.model.use_remove_padding=True \
+    critic.ppo_micro_batch_size_per_gpu=8 \
+    critic.ppo_epochs=1 \
+    critic.model.enable_gradient_checkpointing=True \
+    trainer.critic_warmup=0 \
+    trainer.logger="['console','wandb']" \
+    trainer.project_name="" \
+    trainer.experiment_name="" \
+    trainer.default_local_dir="path/to/default_local_dir" \
+    trainer.n_gpus_per_node=8 \
+    trainer.nnodes=1 \
+    trainer.save_freq=250 \
+    trainer.test_freq=5 \
+    trainer.total_epochs=1 \
+    trainer.total_training_steps=200 \
+    algorithm.kl_ctrl.kl_coef=0.0 \
+    algorithm.norm_adv_by_std_in_grpo=False \
+    reward_model.enable=False \
+    reward_model.reward_manager=naive \
+    custom_reward_function.path="$(pwd)/reward.py" \
+    custom_reward_function.name="compute_score" $@ 2>&1 | tee -a training_output.log
