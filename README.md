@@ -18,6 +18,10 @@ The repository contains the following files:
 - `train_sft.sh`: Example script for training the confidence estimator.
 - `ds_config.json`: DeepSpeed configuration for estimator training.
 
+## Dependencies
+
+This implementation uses [VERL](https://github.com/verl-project/verl) for GRPO-based policy training. Our experiments were conducted with VERL `0.8.0.dev0`. Please install VERL before running the training pipeline.
+
 ## Evaluation
 
 Our evaluation code is adapted from [RLCR](https://github.com/damanimehul/RLCR), which is released under the MIT License.
