@@ -22,6 +22,15 @@ The repository contains the following files:
 
 This implementation uses [VERL](https://github.com/verl-project/verl) for GRPO-based policy training. Our experiments were conducted with VERL `0.8.0.dev0`. Please install VERL before running the training pipeline.
 
+## Datasets
+
+The training data is built from the following Hugging Face datasets:
+
+- [mehuldamani/hotpot_qa](https://huggingface.co/datasets/mehuldamani/hotpot_qa) for HotpotQA training.
+- [mehuldamani/big-math-digits](https://huggingface.co/datasets/mehuldamani/big-math-digits) for Big-Math training.
+
+Before preprocessing, set `DATA_PATH` in `data_process.py` to the corresponding dataset path.
+
 ## Evaluation
 
 Our evaluation code is adapted from [RLCR](https://github.com/damanimehul/RLCR), which is released under the MIT License.
